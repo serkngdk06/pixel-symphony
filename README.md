@@ -2,6 +2,8 @@
 
 A browser-based image processing project that turns the colours of an image into music, and turns music back into a pixel-art image. Everything runs in the browser with plain HTML, CSS and JavaScript: no build step, no server, no libraries.
 
+**Live demo:** https://serkngdk06.github.io/pixel-symphony/
+
 > Developed as an image processing course assignment: *"Convert the colours in an image into music and, conversely, convert music into an image."*
 
 ## Features
