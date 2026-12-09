@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piksel Senfoni</title>
+<meta name="description" content="Bir resmin renklerini müziğe, bir müziği de piksel resme dönüştüren görüntü işleme uygulaması.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chivo:wght@400;700;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar__inner">
+    <a class="wordmark" href="#resim" aria-label="Piksel Senfoni, başa dön">Piksel Senfoni</a>
+    <nav class="tabs" role="tablist" aria-label="Dönüşüm yönü">
+      <a class="tab" role="tab" id="tab-resim" href="#resim" aria-controls="panel-resim">Resimden müziğe</a>
+      <a class="tab" role="tab" id="tab-muzik" href="#muzik" aria-controls="panel-muzik">Müzikten resme</a>
+      <a class="tab" role="tab" id="tab-nasil" href="#nasil" aria-controls="panel-nasil">Nasıl çalışır</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ============ RESİM → MÜZİK ============ -->
+  <section class="panel" id="panel-resim" role="tabpanel" aria-labelledby="tab-resim">
+    <div class="panel__head">
+      <h1 class="display">Resmi çal</h1>
+      <p class="panel__lede">Resim piksel ızgarasına bölünür; her sütun bir vuruş, her renk bir nota olur.</p>
+    </div>
+
+    <div class="work">
+      <div class="work__main">
+        <div class="stage crt" id="imgStage">
+          <canvas id="imgCanvas" class="stage__canvas" aria-label="Piksellenmiş resim ve çalma imleci"></canvas>
+          <label class="drop" id="imgDrop" for="imgFile" tabindex="0">
+            <span class="drop__title">Resmi buraya bırak</span>
+            <span class="drop__hint">ya da tıklayıp seç (jpg, png, webp)</span>
+          </label>
+          <div class="stage__busy" id="imgBusy" hidden><span>Ses hazırlanıyor</span></div>
+        </div>
+
+        <div class="readout" aria-live="polite">
+          <div class="readout__cell">
+            <span class="readout__label">Vuruş</span>
+            <span class="figure" id="roStep">00<span class="figure__sep">/</span>00</span>
+          </div>
+          <div class="readout__cell">
+            <span class="readout__label">Çalan nota</span>
+            <span class="readout__note" id="roNote">Sessiz</span>
+          </div>
+          <div class="readout__cell">
+            <span class="readout__label">Frekans</span>
+            <span class="figure figure--ember" id="roHz">0<span class="figure__unit">Hz</span></span>
+          </div>
+          <div class="readout__cell readout__cell--swatch">
+            <span class="readout__label">Sütun rengi</span>
+            <span class="swatch" id="roSwatch"></span>
+            <span class="readout__meta" id="roHsv">Ton 0°, doygunluk 0, parlaklık 0</span>
+          </div>
+        </div>
+
+        <div class="pipeline" id="pipeline" hidden>
+          <h2 class="pipeline__title">Görüntü işleme adımları</h2>
+          <div class="pipeline__row">
+            <figure class="pipeline__item"><canvas id="pipeOrig" aria-label="Orijinal resim"></canvas><figcaption>1. Orijinal (RGB)</figcaption></figure>
+            <figure class="pipeline__item"><canvas id="pipeH" aria-label="Ton kanalı"></canvas><figcaption>2. Ton kanalı (H)</figcaption></figure>
+            <figure class="pipeline__item"><canvas id="pipeS" aria-label="Doygunluk kanalı"></canvas><figcaption>3. Doygunluk (S)</figcaption></figure>
+            <figure class="pipeline__item"><canvas id="pipeV" aria-label="Parlaklık kanalı"></canvas><figcaption>4. Parlaklık (V)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <aside class="controls" aria-label="Resimden müziğe ayarları">
+        <div class="group">
+          <span class="group__label" id="srcLabel">Kaynak</span>
+          <div class="row-actions">
+            <label class="btn btn--quiet" for="imgFile">Resim seç</label>
+            <input class="visually-hidden" type="file" id="imgFile" accept="image/*">
+            <button class="btn btn--quiet" type="button" id="imgSample">Örnek resim</button>
+          </div>
+        </div>
+
+        <fieldset class="group">
+          <legend class="group__label">Yöntem</legend>
+          <div class="seg">
+            <input type="radio" name="imgMode" id="modeScan" value="scan" checked>
+            <label for="modeScan">Tarama</label>
+            <input type="radio" name="imgMode" id="modeMelody" value="melody">
+            <label for="modeMelody">Renk-melodi</label>
+          </div>
+          <p class="hint" id="modeHint">Sütunlar soldan sağa okunur. Satır yüksekliği notayı, parlaklık ses şiddetini belirler.</p>
+        </fieldset>
+
+        <div class="group group--grid">
+          <label class="field">
+            <span class="field__label">Gam</span>
+            <select id="scaleSel" name="scale">
+              <option value="pent">Pentatonik majör</option>
+              <option value="major">Majör</option>
+              <option value="minor">Doğal minör</option>
+              <option value="hicaz">Hicaz makamı</option>
+              <option value="chrom">Kromatik</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Dalga biçimi</span>
+            <select id="waveSel" name="wave">
+              <option value="triangle">Üçgen</option>
+              <option value="sine">Sinüs</option>
+              <option value="square">Kare (8-bit)</option>
+              <option value="sawtooth">Testere</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field__label">Tempo <output id="bpmOut">120</output> BPM</span>
+          <input type="range" id="bpm" name="bpm" min="60" max="220" step="5" value="120">
+        </label>
+        <label class="field">
+          <span class="field__label">Piksel sütunu <output id="colsOut">32</output></span>
+          <input type="range" id="cols" name="cols" min="12" max="96" step="4" value="32">
+        </label>
+        <label class="field" id="polyField">
+          <span class="field__label">Aynı anda en çok <output id="polyOut">4</output> nota</span>
+          <input type="range" id="poly" name="poly" min="1" max="8" step="1" value="4">
+        </label>
+
+        <div class="group group--actions">
+          <button class="btn btn--primary" type="button" id="playBtn" disabled>Çal</button>
+          <button class="btn btn--quiet" type="button" id="stopBtn" disabled>Durdur</button>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn--quiet" type="button" id="wavBtn" disabled>WAV indir</button>
+          <button class="btn btn--quiet" type="button" id="toImageBtn" disabled>Bu sesi resme çevir</button>
+        </div>
+        <p class="status" id="imgStatus" role="status"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ MÜZİK → RESİM ============ -->
+  <section class="panel" id="panel-muzik" role="tabpanel" aria-labelledby="tab-muzik" hidden>
+    <div class="panel__head">
+      <h2 class="display">Sesi boya</h2>
+      <p class="panel__lede">Ses kısa parçalara bölünür, frekansları ölçülür ve her parça bir piksel sütununa dönüşür.</p>
+    </div>
+
+    <div class="work">
+      <div class="work__main">
+        <div class="compare" id="compare" hidden>
+          <figure class="compare__item">
+            <canvas id="origCanvas" class="stage__canvas stage__canvas--small" aria-label="Orijinal piksel resim"></canvas>
+            <figcaption>Orijinal resim</figcaption>
+          </figure>
+          <div class="compare__score">
+            <span class="readout__label" id="scoreLabel">Benzerlik</span>
+            <span class="figure" id="scoreVal">0<span class="figure__unit">%</span></span>
+          </div>
+        </div>
+
+        <div class="stage crt" id="audStage">
+          <canvas id="audCanvas" class="stage__canvas" aria-label="Sesten üretilen piksel resim"></canvas>
+          <label class="drop" id="audDrop" for="audFile" tabindex="0">
+            <span class="drop__title">Ses dosyasını buraya bırak</span>
+            <span class="drop__hint">mp3, wav, ogg; ya da mikrofonu aç</span>
+          </label>
+          <div class="stage__busy" id="audBusy" hidden><span>Frekanslar ölçülüyor</span></div>
+        </div>
+
+        <div class="readout readout--3">
+          <div class="readout__cell">
+            <span class="readout__label">Süre</span>
+            <span class="figure" id="roDur">0.0<span class="figure__unit">sn</span></span>
+          </div>
+          <div class="readout__cell">
+            <span class="readout__label">Baskın nota</span>
+            <span class="readout__note" id="roDom">Yok</span>
+          </div>
+          <div class="readout__cell">
+            <span class="readout__label">Piksel</span>
+            <span class="figure figure--ember" id="roPix">0<span class="figure__unit">×</span>0</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="controls" aria-label="Müzikten resme ayarları">
+        <div class="group">
+          <span class="group__label">Kaynak</span>
+          <div class="row-actions">
+            <label class="btn btn--quiet" for="audFile">Ses dosyası seç</label>
+            <input class="visually-hidden" type="file" id="audFile" accept="audio/*">
+            <button class="btn btn--quiet" type="button" id="audSample">Örnek ses</button>
+          </div>
+          <button class="btn btn--quiet btn--wide" type="button" id="micBtn" aria-pressed="false">Mikrofonu aç</button>
+          <p class="hint">Mikrofonda resim canlı olarak sağdan sola akar. Durdurduğunda resim donar.</p>
+        </div>
+
+        <fieldset class="group">
+          <legend class="group__label">Resim türü</legend>
+          <div class="seg seg--3">
+            <input type="radio" name="audMode" id="amSpec" value="spec" checked>
+            <label for="amSpec">Spektrogram</label>
+            <input type="radio" name="audMode" id="amArt" value="art">
+            <label for="amArt">Piksel manzara</label>
+            <input type="radio" name="audMode" id="amAlign" value="align" disabled>
+            <label for="amAlign">Döngü</label>
+          </div>
+          <p class="hint" id="audHint">Yatay eksen zaman, dikey eksen frekans. Renk tonu frekansı, parlaklık şiddeti gösterir.</p>
+        </fieldset>
+
+        <label class="field">
+          <span class="field__label">Piksel sütunu <output id="aColsOut">96</output></span>
+          <input type="range" id="aCols" name="aCols" min="32" max="192" step="8" value="96">
+        </label>
+        <label class="field">
+          <span class="field__label">Piksel satırı <output id="aRowsOut">40</output></span>
+          <input type="range" id="aRows" name="aRows" min="16" max="72" step="4" value="40">
+        </label>
+
+        <div class="group group--actions">
+          <button class="btn btn--primary" type="button" id="pngBtn" disabled>PNG indir</button>
+          <button class="btn btn--quiet" type="button" id="toMusicBtn" disabled>Bu resmi müziğe çevir</button>
+        </div>
+        <p class="status" id="audStatus" role="status"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ NASIL ÇALIŞIR ============ -->
+  <section class="panel" id="panel-nasil" role="tabpanel" aria-labelledby="tab-nasil" hidden>
+    <div class="panel__head">
+      <h2 class="display">Eşleme tablosu</h2>
+      <p class="panel__lede">Uygulamanın her adımda hangi görüntü özelliğini hangi ses özelliğine çevirdiği.</p>
+    </div>
+
+    <div class="doc">
+      <div class="doc__col">
+        <h3>Resim → Müzik</h3>
+        <table class="map">
+          <thead><tr><th scope="col">Görüntü</th><th scope="col">Tarama</th><th scope="col">Renk-melodi</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Ön işlem</th><td colspan="2">Resim alan ortalamasıyla küçültülür (C × R piksel); her piksel RGB’den HSV’ye çevrilir.</td></tr>
+            <tr><th scope="row">Sütun (x)</th><td colspan="2">Zaman: bir sütun = bir sekizlik vuruş, süre = 30 / BPM saniye</td></tr>
+            <tr><th scope="row">Satır (y)</th><td>Perde: üst satır tiz, alt satır pes; satırlar seçilen gamın notalarına eşlenir</td><td>Kullanılmaz; sütunun ortalama rengi alınır</td></tr>
+            <tr><th scope="row">Ton (H)</th><td>Stereo konum (sol ↔ sağ)</td><td>Nota adı: H / 30° → 12 yarım ses (kırmızı = Do), sonra gama yuvarlanır</td></tr>
+            <tr><th scope="row">Doygunluk (S)</th><td>Alçak geçiren filtre kesimi: 300 + S × 5000 Hz</td><td>Vuruş şiddeti; S &lt; 0.12 ise sütun gri sayılır ve nota parlaklıktan seçilir</td></tr>
+            <tr><th scope="row">Parlaklık (V)</th><td>Ses şiddeti: V<sup>1.6</sup>; V &lt; 0.15 ise çalmaz</td><td>Oktav: 3 + ⌊V × 3⌋</td></tr>
+            <tr><th scope="row">Bas</th><td>Yok</td><td>8 sütunluk bloğun baskın tonu, 2. oktavda</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc__col">
+        <h3>Müzik → Resim</h3>
+        <table class="map">
+          <thead><tr><th scope="col">Ses</th><th scope="col">Spektrogram</th><th scope="col">Piksel manzara</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Ön işlem</th><td colspan="2">Ses mono yapılır, her sütun için 4096 örneklik Hann pencereli FFT (kısa zamanlı Fourier dönüşümü) alınır.</td></tr>
+            <tr><th scope="row">Zaman</th><td colspan="2">Yatay eksen: sütun</td></tr>
+            <tr><th scope="row">Frekans</th><td>Dikey eksen, 60 Hz ile 8 kHz arası logaritmik; ton: pes = kırmızı, tiz = mor</td><td>Baskın nota sınıfı (kroma) → ton: nota × 30°</td></tr>
+            <tr><th scope="row">Şiddet (dB)</th><td>Parlaklık: en yüksek seviyenin 70 dB altına kadar</td><td>Kule yüksekliği (RMS enerji)</td></tr>
+            <tr><th scope="row">Spektral merkez</th><td>Kullanılmaz</td><td>Kule renginin doygunluğu</td></tr>
+            <tr><th scope="row">Tiz enerji</th><td>Kullanılmaz</td><td>Gökyüzündeki yıldız pikselleri</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc__col doc__col--wide">
+        <h3>Döngü: resim → müzik → resim</h3>
+        <p>Tarama yönteminde üretilen ses, nota frekanslarında Goertzel algoritmasıyla geri ölçülür ve parlaklık ızgarası yeniden kurulur. Benzerlik, orijinal ve kurulan parlaklık ızgaraları arasındaki Pearson korelasyonudur. Renk-melodi yönteminde her sütundan tek bir nota kaldığı için yalnızca renk tonu geri kazanılabilir; benzerlik, tonların açısal yakınlığıdır. Aradaki fark, dönüşümde kaybolan bilgiyi gösterir.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<noscript><p class="container noscript">Bu uygulama sesi ve görüntüyü tarayıcıda işler; JavaScript’i açman gerekiyor.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
