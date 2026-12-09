@@ -100,6 +100,7 @@ main.container { padding-block: var(--space-xl) var(--space-2xl); }
 .btn--quiet { background: var(--color-paper); }
 .btn--quiet:hover { background: var(--color-paper-3); }
 .btn--wide { width: 100%; }
+.group--actions .btn, .row-actions .btn { white-space: normal; text-align: center; line-height: 1.15; padding-block: var(--space-2xs); }
 .btn[aria-pressed="true"] { border-color: var(--color-crt-r); box-shadow: 4px 4px 0 var(--color-crt-r); }
 label.btn:has(+ input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 

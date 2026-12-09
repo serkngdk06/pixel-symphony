@@ -4,6 +4,8 @@ A browser-based image processing project that turns the colours of an image into
 
 **Live demo:** https://serkngdk06.github.io/pixel-symphony/
 
+![Image to music: the pixel grid with the playhead column](docs/screenshots/1-image-to-music.png)
+
 > Developed as an image processing course assignment: *"Convert the colours in an image into music and, conversely, convert music into an image."*
 
 ## Features
@@ -19,6 +21,38 @@ A browser-based image processing project that turns the colours of an image into
   - Export the image as **PNG**.
 - **Round trip:** image → music → image, with a measured similarity score that shows how much information the conversion keeps.
 - An **image processing steps** strip showing the original image and its separate H, S and V channels.
+
+## Screenshots
+
+### Image → Music
+The image is pixelated by area averaging; the orange playhead column shows which pixels are sounding, with the live note, frequency and column colour below.
+
+![Image to music](docs/screenshots/1-image-to-music.png)
+
+### Image processing steps
+The original image and its hue, saturation and value channels, each shown as a separate image.
+
+![Original image and its H, S, V channels](docs/screenshots/2-processing-steps.png)
+
+### Music → Image: spectrogram
+Time runs left to right, frequency bottom (red, low) to top (violet, high), brightness is the level in dB.
+
+![Spectrogram view](docs/screenshots/3-spectrogram.png)
+
+### Music → Image: pixel landscape
+Tower height is the energy, colour is the dominant pitch class, stars come from high-frequency energy.
+
+![Pixel landscape view](docs/screenshots/4-pixel-landscape.png)
+
+### Round trip: image → music → image
+The sound made from the image is measured again with the Goertzel algorithm and compared with the original.
+
+![Round trip with similarity score](docs/screenshots/5-round-trip.png)
+
+### How it works
+The in-app mapping table between image features and sound features.
+
+![Mapping table](docs/screenshots/6-how-it-works.png)
 
 ## Image processing techniques used
 
