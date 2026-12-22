@@ -156,11 +156,6 @@ input[type="range"]:disabled { opacity: 0.55; cursor: not-allowed; }
 .match__pct { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .match__list, .match__side { display: grid; gap: var(--space-sm); min-width: 0; }
 
-.match__scale { display: grid; gap: var(--space-sm); justify-items: start; }
-.match__scale .match__bars { width: 100%; }
-.match__more { min-height: var(--control-h); padding: 0; border: 0; background: none; color: var(--color-ink-2); font-weight: 700; font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
-.match__more:hover { color: var(--color-accent-2); }
-.match__more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .match__filter { display: flex; flex-wrap: wrap; border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); overflow: hidden; }
 .match__filter button { flex: 1 1 auto; min-height: var(--control-h); padding: 0 var(--space-sm); border: 0; background: var(--color-paper); color: var(--color-ink-2); font-weight: 700; font-size: var(--text-sm); cursor: pointer; }
 .match__filter button:hover { background: var(--color-paper-3); }
@@ -191,9 +186,7 @@ input[type="range"]:disabled { opacity: 0.55; cursor: not-allowed; }
 .map2d__tip { position: absolute; z-index: 1; max-width: 100%; padding: var(--space-2xs) var(--space-xs); background: var(--color-ink); color: var(--color-paper); font-weight: 700; font-size: var(--text-xs); pointer-events: none; }
 .why { display: grid; grid-template-columns: 6em minmax(0, 1fr) 3em; gap: var(--space-xs) var(--space-sm); align-items: center; margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
 .why__tempo { grid-column: 2 / -1; margin: 0; }
-.match.is-expanded .match__head { grid-template-columns: minmax(0, 1fr); }
-.match.is-expanded .match__bars { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-xl); }
-@container (max-width: 640px) { .match .match__head, .match .match__body, .match .match__bars { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 640px) { .match__head, .match__body { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- image-processing pipeline strip ---------- */
 .pipeline { display: grid; gap: var(--space-sm); }
