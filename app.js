@@ -113,6 +113,7 @@ function showTab() {
     $('tab-' + t).setAttribute('aria-selected', String(t === h));
   }
   if (h !== 'resim') stopPlayback();
+  if (h !== 'muzik') stopSound();
   PikselOneri.stopPreview();
   requestAnimationFrame(() => { drawImage(); drawPipeline(); drawAudio(); });
 }
@@ -188,7 +189,7 @@ const imgUi = {
   bpm: $('bpm'), cols: $('cols'), poly: $('poly'), scale: $('scaleSel'), wave: $('waveSel'),
 };
 const imgMatch = new PikselOneri.Panel($('imgMatch')), audMatch = new PikselOneri.Panel($('audMatch'));
-document.addEventListener('piksel:onizleme', () => stopPlayback());
+document.addEventListener('piksel:onizleme', () => { stopPlayback(); stopSound(); });
 const imgMode = () => document.querySelector('input[name="imgMode"]:checked').value;
 
 /* Alan ortalamasıyla pikselleştirme: her hücre, kapsadığı tüm piksellerin ortalamasıdır */
@@ -597,6 +598,7 @@ function sampleImage() {
 /* ---------- olaylar: resim sekmesi ---------- */
 function loadImageFile(file) {
   if (!file) return;
+  markSample($('imgSamples'), null);
   if (!file.type.startsWith('image/')) { setStatus(imgUi.status, 'Bu dosya bir resim değil. jpg, png ya da webp seç.', 'error'); return; }
   const url = URL.createObjectURL(file);
   const im = new Image();
@@ -605,7 +607,21 @@ function loadImageFile(file) {
   im.src = url;
 }
 $('imgFile').addEventListener('change', (e) => loadImageFile(e.target.files[0]));
-$('imgSample').addEventListener('click', () => setImageSource(sampleImage(), 'Örnek resim yüklendi: piksel gün batımı.'));
+/* Hazır örnekler: tıklanan örnek işaretlenir, bilgisayardan dosya seçilince işaret kalkar */
+function markSample(box, btn) { box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn))); }
+function sampleButton(box, name, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'sample'; b.setAttribute('aria-pressed', 'false');
+  b.append(Object.assign(document.createElement('span'), { textContent: name }));
+  b.addEventListener('click', () => { markSample(box, b); onClick(); });
+  box.append(b);
+  return b;
+}
+for (const { ad, src } of [{ ad: 'Gün batımı', src: sampleImage().toDataURL() }, ...PikselOrnek.resimler]) {
+  const im = new Image();
+  im.alt = ''; im.src = src;
+  sampleButton($('imgSamples'), ad, async () => { await im.decode(); setImageSource(im, `Örnek yüklendi: ${ad}.`); }).prepend(im);
+}
 setupDrop(imgUi.stage, $('imgDrop'), loadImageFile);
 
 imgUi.play.addEventListener('click', () => play(0));
@@ -944,6 +960,8 @@ const analyzeSoon = debounce(analyzeCurrent, 200);
 
 function loadAudioBuffer(buf, { meta = null, label } = {}) {
   stopMic(true);
+  stopSound();
+  $('audPlay').disabled = false;
   AU.buffer = buf; AU.meta = meta; AU.recon = null; AU.live = false;
   const align = $('amAlign');
   align.disabled = !meta;
@@ -959,6 +977,7 @@ function loadAudioBuffer(buf, { meta = null, label } = {}) {
 
 async function loadAudioFile(file) {
   if (!file) return;
+  markSample($('audSamples'), null);
   audUi.busy.hidden = false;
   try {
     const data = await file.arrayBuffer();
@@ -1008,6 +1027,9 @@ async function startMic() {
   an.fftSize = N_FFT; an.smoothingTimeConstant = 0.25;
   src.connect(an);
   const db = new Float32Array(an.frequencyBinCount), mags = new Float32Array(an.frequencyBinCount), td = new Float32Array(an.fftSize);
+  stopSound();
+  $('audPlay').disabled = true;
+  markSample($('audSamples'), null);
   AU.buffer = null; AU.meta = null; AU.recon = null; AU.live = true;
   $('amAlign').disabled = true;
   if ($('amAlign').checked) $('amSpec').checked = true;
@@ -1080,10 +1102,29 @@ document.querySelectorAll('input[name="audMode"]').forEach((el) => el.addEventLi
 }));
 $('audFile').addEventListener('change', (e) => loadAudioFile(e.target.files[0]));
 setupDrop(audUi.stage, $('audDrop'), loadAudioFile);
-$('audSample').addEventListener('click', async () => {
-  audUi.busy.hidden = false;
-  const buf = await sampleAudio();
-  loadAudioBuffer(buf, { label: 'Örnek ses yüklendi: dört akorluk arpej.' });
+let sampleToken = 0;
+for (const { ad, yap } of [{ ad: 'Arpej', yap: sampleAudio }, ...PikselOrnek.sesler]) {
+  sampleButton($('audSamples'), ad, async () => {
+    const my = ++sampleToken;
+    audUi.busy.hidden = false;
+    const buf = await yap();
+    if (my === sampleToken) loadAudioBuffer(buf, { label: `Örnek yüklendi: ${ad}.` });
+  });
+}
+/* Yüklenen sesi dinleme */
+let audSrc = null;
+function stopSound() {
+  if (audSrc) { const s = audSrc; audSrc = null; s.onended = null; s.stop(); }
+  $('audPlay').textContent = 'Sesi dinle';
+}
+$('audPlay').addEventListener('click', () => {
+  if (audSrc) { stopSound(); return; }
+  if (!AU.buffer) return;
+  PikselOneri.stopPreview();
+  const ctx = audioCtx();
+  audSrc = ctx.createBufferSource();
+  audSrc.buffer = AU.buffer; audSrc.connect(ctx.destination); audSrc.onended = stopSound; audSrc.start();
+  $('audPlay').textContent = 'Durdur';
 });
 audUi.mic.addEventListener('click', () => (mic ? stopMic() : startMic()));
 audUi.cols.addEventListener('input', () => {

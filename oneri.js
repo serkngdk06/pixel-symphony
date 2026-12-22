@@ -71,6 +71,7 @@ function trainLda(songs) {
 const classify = trainLda(SONGS);
 /* ---------- şarkılar: kosinüs benzerliği ---------- */
 const rank = (z) => SONGS.map((song) => ({ song, sim: cosine(z, song.z) })).sort((a, b) => b.sim - a.sim);
+const HOME = new Set(K.turkiye);          // Türkiye'den türler
 /* Sanatçı başına bir şarkı olacak şekilde ilk n benzer şarkı */
 function pick(all, n) {
   const seen = new Set(), out = [];
@@ -159,15 +160,15 @@ const pct = (x) => Math.round(clamp(x, 0, 1) * 100);
 
 class Panel {
   constructor(root) {
-    this.root = root; this.token = 0; this.result = null; this.selected = null; this.hover = null; this.sameGenre = true;
+    this.root = root; this.token = 0; this.result = null; this.selected = null; this.hover = null; this.filter = 'only'; this.allGenres = false;
     root.innerHTML = `
       <div class="match__head">
         <div class="match__genre"><h2 class="match__label">En yakın tür</h2><p class="match__name" data-ref="name"></p><p class="match__facts" data-ref="facts"></p></div>
-        <ol class="match__bars" data-ref="bars" aria-label="Türlere yakınlık"></ol>
+        <div class="match__scale"><ol class="match__bars" data-ref="bars" aria-label="Türlere yakınlık"></ol><button type="button" class="match__more" data-ref="more" aria-expanded="false"></button></div>
       </div>
       <div class="match__body">
         <div class="match__list"><h3 class="match__label">Buna en çok benzeyen şarkılar</h3>
-          <div class="match__filter"><button type="button" data-ref="only"></button><button type="button" data-ref="every">Tüm türler</button></div><ol class="songs" data-ref="songs"></ol></div>
+          <div class="match__filter"><button type="button" data-ref="only"></button><button type="button" data-ref="home">Türkiye’den</button><button type="button" data-ref="every">Tüm türler</button></div><ol class="songs" data-ref="songs"></ol></div>
         <div class="match__side">
           <h3 class="match__label">Ses haritası</h3>
           <div class="map2d"><canvas data-ref="map" role="img"></canvas><span class="map2d__tip" data-ref="tip" hidden></span></div>
@@ -179,8 +180,8 @@ class Panel {
       <p class="hint" data-ref="note" role="status"></p>`;
     this.ref = {};
     root.querySelectorAll('[data-ref]').forEach((e) => (this.ref[e.dataset.ref] = e));
-    this.ref.only.addEventListener('click', () => { this.sameGenre = true; this.renderSongs(); });
-    this.ref.every.addEventListener('click', () => { this.sameGenre = false; this.renderSongs(); });
+    for (const f of ['only', 'home', 'every']) this.ref[f].addEventListener('click', () => { this.filter = f; this.renderSongs(); });
+    this.ref.more.addEventListener('click', () => { this.allGenres = !this.allGenres; this.renderGenres(); });
     const cv = this.ref.map;
     cv.addEventListener('mousemove', (e) => this.onMove(e));
     cv.addEventListener('mouseleave', () => { this.hover = null; this.drawMap(); });
@@ -212,24 +213,30 @@ class Panel {
     const { f, genres } = this.result, r = this.ref;
     r.name.textContent = genres[0].g;
     r.facts.textContent = `Yaklaşık ${Math.round(f.bpm)} BPM, ${NOTE[f.key]} ${f.minor ? 'minör' : 'majör'}, ses merkezi ${Math.round(f.centroid)} Hz`;
-    r.bars.replaceChildren(...genres.slice(0, 5).map(({ g, p }) => {
+    this.renderGenres();
+    r.only.textContent = `Yalnızca ${genres[0].g}`;
+    this.note('Önizlemeler iTunes tarafından sağlanır ve internet ister. Eşleştirme internetsiz de çalışır.');
+    this.renderSongs();
+  }
+  renderGenres() {
+    const { genres } = this.result, r = this.ref;
+    r.bars.replaceChildren(...(this.allGenres ? genres : genres.slice(0, 5)).map(({ g, p }) => {
       const li = el('li', 'match__bar'), track = el('span', 'match__track'), fill = el('span', 'match__fill');
       fill.style.width = `${100 * p / genres[0].p}%`;
       track.append(fill);
       li.append(el('span', '', g), track, el('span', 'match__pct', `%${pct(p)}`));
       return li;
     }));
-    r.only.textContent = `Yalnızca ${genres[0].g}`;
-    this.note('Önizlemeler iTunes tarafından sağlanır ve internet ister. Eşleştirme internetsiz de çalışır.');
-    this.renderSongs();
+    this.root.classList.toggle('is-expanded', this.allGenres);
+    r.more.textContent = this.allGenres ? 'Yalnızca ilk 5 tür' : `${genres.length} türün hepsini göster`;
+    r.more.setAttribute('aria-expanded', String(this.allGenres));
   }
   renderSongs() {
     const { all, genres } = this.result;
-    const top = this.result.top = pick(this.sameGenre ? all.filter((x) => x.song.g === genres[0].g) : all, 6);
+    const top = this.result.top = pick(all.filter(({ song }) => this.filter === 'every' || (this.filter === 'home' ? HOME.has(song.g) : song.g === genres[0].g)), 6);
     this.rows = top.map(({ song, sim }) => this.songRow(song, sim));
     this.ref.songs.replaceChildren(...this.rows.map((x) => x.li));
-    this.ref.only.setAttribute('aria-pressed', String(this.sameGenre));
-    this.ref.every.setAttribute('aria-pressed', String(!this.sameGenre));
+    for (const f of ['only', 'home', 'every']) this.ref[f].setAttribute('aria-pressed', String(this.filter === f));
     this.select(top[0].song);
   }
   songRow(song, sim) {

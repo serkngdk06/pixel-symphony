@@ -79,10 +79,11 @@
         <div class="group">
           <span class="group__label" id="srcLabel">Kaynak</span>
           <div class="row-actions">
-            <label class="btn btn--quiet" for="imgFile">Resim seç</label>
+            <label class="btn btn--quiet" for="imgFile">Bilgisayardan resim seç</label>
             <input class="visually-hidden" type="file" id="imgFile" accept="image/*">
-            <button class="btn btn--quiet" type="button" id="imgSample">Örnek resim</button>
           </div>
+          <span class="group__label" id="imgSamplesLabel">Ya da bir örnekle dene</span>
+          <div class="samples" id="imgSamples" role="group" aria-labelledby="imgSamplesLabel"></div>
         </div>
 
         <fieldset class="group">
@@ -200,10 +201,12 @@
         <div class="group">
           <span class="group__label">Kaynak</span>
           <div class="row-actions">
-            <label class="btn btn--quiet" for="audFile">Ses dosyası seç</label>
+            <label class="btn btn--quiet" for="audFile">Bilgisayardan ses seç</label>
             <input class="visually-hidden" type="file" id="audFile" accept="audio/*">
-            <button class="btn btn--quiet" type="button" id="audSample">Örnek ses</button>
+            <button class="btn btn--quiet" type="button" id="audPlay" disabled>Sesi dinle</button>
           </div>
+          <span class="group__label" id="audSamplesLabel">Ya da bir örnekle dene</span>
+          <div class="samples samples--text" id="audSamples" role="group" aria-labelledby="audSamplesLabel"></div>
           <button class="btn btn--quiet btn--wide" type="button" id="micBtn" aria-pressed="false">Mikrofonu aç</button>
           <p class="hint">Mikrofonda resim canlı olarak sağdan sola akar. Durdurduğunda resim donar.</p>
         </div>
@@ -291,7 +294,7 @@
           </tbody>
         </table>
         <p>Benzerlik, iki parmak izi arasındaki kosinüs benzerliğidir. Tür, türlerin ortalamalarını ve ortak kovaryansını kullanan doğrusal ayrıştırma analiziyle (LDA) seçilir. Resimden çıkan sesler bu uygulamanın sentezleyicisinden geldiği için gerçek kayıtlarla aynı ölçeğe, 96 farklı resim sesinin ortalaması ve sapmasıyla taşınır; mikrofon için de ayrı bir ölçek vardır. Ses haritası, 53 boyutu temel bileşenler analiziyle (PCA) iki boyuta indirir.</p>
-        <p>Doğrulama: Sanatçıları eğitimde hiç görülmeyen şarkılarda doğru tür ilk sırada %45, ilk üçte %74 oranında çıkar (16 türde rastgele seçim: %6 ve %19). Mikrofon benzetiminde 47 kayıttan 32’sinde şarkının kendisi ilk sırada bulunur; tanımadığı sanatçılarda doğru tür 12’sinde ilk sırada, 24’ünde ilk üçtedir. Resimlerin doğru bir türü olmadığından oradaki tür bir yorumdur.</p>
+        <p>Doğrulama: Sanatçıları eğitimde hiç görülmeyen şarkılarda doğru tür ilk sırada %32, ilk üçte %60 oranında çıkar (24 türde rastgele seçim: %4 ve %13). Mikrofon benzetiminde 46 kayıttan 27’sinde şarkının kendisi ilk sırada bulunur; tanımadığı sanatçılarda doğru tür 12’sinde ilk sırada, 15’inde ilk üçtedir. Resimlerin doğru bir türü olmadığından oradaki tür bir yorumdur.</p>
       </div>
 
       <div class="doc__col doc__col--wide">
@@ -306,6 +309,7 @@
 <script src="analiz.js"></script>
 <script src="katalog.js"></script>
 <script src="oneri.js"></script>
+<script src="ornekler.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
