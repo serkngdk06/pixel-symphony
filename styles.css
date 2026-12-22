@@ -127,6 +127,56 @@ input[type="range"]:disabled { opacity: 0.55; cursor: not-allowed; }
 .status.is-error { color: var(--color-error); }
 .status.is-ok { color: var(--color-success); }
 
+/* ---------- genre match and similar songs ---------- */
+.check { display: flex; align-items: center; gap: var(--space-xs); font-weight: 700; font-size: var(--text-sm); color: var(--color-ink); cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-accent); }
+.match { display: grid; gap: var(--space-lg); padding: var(--space-lg); background: var(--color-paper-2); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); }
+.match__head, .match__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg) var(--space-xl); align-items: start; }
+.match__genre { display: grid; gap: var(--space-xs); }
+.match .match__label { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); max-width: none; }
+.match__name { font-family: var(--font-display); font-size: 2.5rem; line-height: 1.05; color: var(--color-accent-2); overflow-wrap: anywhere; }
+.match__facts { font-size: var(--text-sm); color: var(--color-ink-2); }
+.match__bars { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.match__bar { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 3em; gap: var(--space-sm); align-items: center; font-size: var(--text-sm); color: var(--color-ink-2); }
+.match__bar:first-child { color: var(--color-ink); font-weight: 700; }
+.match__track { display: block; height: 10px; margin: 0; background: var(--color-paper-3); }
+.match__fill { display: block; height: 100%; background: var(--color-muted); }
+.match__bar:first-child .match__fill, .why .match__fill { background: var(--color-accent-2); }
+.match__pct { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.match__list, .match__side { display: grid; gap: var(--space-sm); min-width: 0; }
+
+.match__filter { display: flex; flex-wrap: wrap; border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); overflow: hidden; }
+.match__filter button { flex: 1 1 auto; min-height: var(--control-h); padding: 0 var(--space-sm); border: 0; background: var(--color-paper); color: var(--color-ink-2); font-weight: 700; font-size: var(--text-sm); cursor: pointer; }
+.match__filter button:hover { background: var(--color-paper-3); }
+.match__filter button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -4px; }
+.match__filter button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.songs { margin: 0; padding: 0; list-style: none; border-top: var(--rule-bar) solid var(--color-rule); }
+.song { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; padding-block: var(--space-sm); border-bottom: var(--rule-bar) solid var(--color-rule); }
+.song__play { position: relative; width: 56px; height: 56px; padding: 0; border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-3); overflow: hidden; cursor: pointer; }
+.song__play:focus-visible, .song__score:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.song__cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.song__cover.is-missing { visibility: hidden; }
+.song__icon { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; background: var(--color-accent); }
+.song__icon::before { content: ""; position: absolute; inset: 6px; background: var(--color-accent-ink); clip-path: polygon(10% 0, 100% 50%, 10% 100%); }
+.song__play:hover .song__icon { background: var(--color-accent-2); }
+.song.is-playing .song__icon::before { clip-path: none; }
+.song__info { display: grid; min-width: 0; line-height: 1.35; }
+.song__title { font-weight: 900; color: var(--color-ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song__title:hover { text-decoration: underline; }
+.song__meta { font-size: var(--text-sm); color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song__genre { font-size: var(--text-xs); color: var(--color-muted); }
+.song__score { min-width: 56px; min-height: var(--control-h); padding: 0 var(--space-xs); background: transparent; border: var(--rule-bar) solid transparent; border-radius: var(--radius-card); font: 700 var(--text-lg)/1 var(--font-outlier); color: var(--color-ink-2); cursor: pointer; }
+.song__score:hover { border-color: var(--color-muted); }
+.song.is-selected .song__score { color: var(--color-accent-2); border-color: var(--color-accent-2); }
+.song__progress { position: absolute; left: 0; bottom: -2px; height: 2px; width: 0; background: var(--color-accent); }
+
+.map2d { position: relative; }
+.map2d canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--color-paper); border: var(--rule-bar) solid var(--color-rule); border-radius: var(--radius-card); }
+.map2d__tip { position: absolute; z-index: 1; max-width: 100%; padding: var(--space-2xs) var(--space-xs); background: var(--color-ink); color: var(--color-paper); font-weight: 700; font-size: var(--text-xs); pointer-events: none; }
+.why { display: grid; grid-template-columns: 6em minmax(0, 1fr) 3em; gap: var(--space-xs) var(--space-sm); align-items: center; margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.why__tempo { grid-column: 2 / -1; margin: 0; }
+@container (max-width: 640px) { .match__head, .match__body { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- image-processing pipeline strip ---------- */
 .pipeline { display: grid; gap: var(--space-sm); }
 .pipeline__title { font-family: var(--font-body); font-weight: 900; font-size: var(--text-lg); letter-spacing: -0.02em; color: var(--color-ink); }

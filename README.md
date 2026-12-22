@@ -19,6 +19,11 @@ A browser-based image processing project that turns the colours of an image into
   - **Spectrogram:** time on the x axis, log frequency on the y axis, pitch shown as hue and level as brightness.
   - **Pixel landscape:** each column is a tower whose height is the energy and whose colour is the dominant pitch class, with stars from high-frequency energy and a dithered sky.
   - Export the image as **PNG**.
+- **Genre match and song recommendations**, for both directions
+  - The sound made from an image, an audio file or a microphone recording is reduced to a 53-number fingerprint (MFCC, spectral shape, rhythm, chroma).
+  - The app shows the closest genre and the most similar real songs from a catalogue of 378 songs in 16 genres, including Turkish pop, Anatolian rock, Turkish folk and arabesque, with 30-second iTunes previews, and explains *why* each song is similar.
+  - A clickable **sound map** (PCA) places your sound among all the songs. With the microphone on, the guess refreshes every 4 seconds.
+  - Scale, tempo and waveform are picked from the image itself (brightness, colour warmth, edge density), so different images lead to different music. Untick "Ayarları resimden seç" to set them by hand.
 - **Round trip:** image → music → image, with a measured similarity score that shows how much information the conversion keeps.
 - An **image processing steps** strip showing the original image and its separate H, S and V channels.
 
@@ -77,6 +82,23 @@ The in-app mapping table between image features and sound features.
 | Saturation (S) | Low-pass cutoff: 300 + S × 5000 Hz | Velocity; grey columns take their pitch from brightness |
 | Value (V) | Loudness: V^1.6, silent below 0.15 | Octave: 3 + ⌊V × 3⌋ |
 
+## Genre match: how it works and how well
+
+1. The sound is resampled to 22,050 Hz mono (30 seconds at most) and measured by `analiz.js`: 13 MFCC means and deviations, 6 spectral-shape values, 6 rhythm values (tempo from the autocorrelation of spectral flux) and 15 harmony values (chroma rotated to the detected key).
+2. The catalogue songs were measured from their iTunes previews with the same code. Only the numbers are stored in `katalog.js`, no audio.
+3. **Genre:** linear discriminant analysis with a shrunk covariance. **Songs:** cosine similarity of the weighted fingerprints.
+4. Image sounds come from this app's synthesizer, so they are scaled with the mean and deviation of 96 image sounds instead of those of real recordings. Microphone recordings have their own scale as well.
+
+| Check (8-fold, artists never seen in training) | Top 1 | Top 3 |
+| --- | --- | --- |
+| Genre, clean previews (378 songs, 16 genres) | 45% | 74% |
+| Genre, simulated microphone (47 songs) | 26% | 51% |
+| Random guess | 6% | 19% |
+
+In the same microphone simulation (12 s, 250-7000 Hz, echo, noise), the song itself came first for 32 of 47 recordings. The simulation is not a test with a real phone and room. An image has no true genre, so the genre shown for an image is an interpretation.
+
+Matching works offline. Previews and covers need an internet connection. To rebuild the catalogue, see `araclar/katalog-olustur.js`.
+
 ## Running it
 
 1. Download or clone the repository.
@@ -96,12 +118,16 @@ then open http://localhost:5173 (on Windows you can also double-click `baslat.ba
 | --- | --- |
 | `index.html` | User interface |
 | `app.js` | All image and audio processing (FFT, Goertzel, HSV, synthesis, WAV encoder) |
+| `analiz.js` | Sound fingerprint (MFCC, spectral shape, rhythm, chroma) |
+| `oneri.js` | Genre match, song ranking, sound map and preview player |
+| `katalog.js` | Measured fingerprints of the catalogue songs |
+| `araclar/katalog-olustur.js` | Script that measured the catalogue |
 | `styles.css`, `tokens.css`, `base.css` | Styling (pixel / arcade theme) |
 | `sunucu.js`, `baslat.bat` | Optional local server |
 
 ## Türkçe özet
 
-Bu proje, bir resimdeki renkleri müziğe ve müziği piksel resme dönüştüren bir görüntü işleme ödevidir. `index.html` dosyasını tarayıcıda açmak yeterlidir. Kullanılan teknikler: alan ortalamasıyla pikselleştirme, RGB → HSV dönüşümü, kanal ayrıştırma, FFT ile spektrogram, sahte renklendirme, dithering ve Goertzel ile geri kurma.
+Bu proje, bir resimdeki renkleri müziğe ve müziği piksel resme dönüştüren bir görüntü işleme ödevidir. `index.html` dosyasını tarayıcıda açmak yeterlidir. Kullanılan teknikler: alan ortalamasıyla pikselleştirme, RGB → HSV dönüşümü, kanal ayrıştırma, FFT ile spektrogram, sahte renklendirme, dithering ve Goertzel ile geri kurma. Uygulama ayrıca resimden çıkan ya da kaydedilen sesi 378 gerçek şarkıyla karşılaştırır, en yakın türü ve benzer şarkıları önerir (MFCC, kroma, tempo, LDA, kosinüs benzerliği, PCA).
 
 ## License
 

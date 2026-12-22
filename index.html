@@ -62,6 +62,8 @@
           </div>
         </div>
 
+        <section class="match" id="imgMatch" aria-label="Resmin sesine benzeyen müzikler" hidden></section>
+
         <div class="pipeline" id="pipeline" hidden>
           <h2 class="pipeline__title">Görüntü işleme adımları</h2>
           <div class="pipeline__row">
@@ -93,6 +95,11 @@
           </div>
           <p class="hint" id="modeHint">Sütunlar soldan sağa okunur. Satır yüksekliği notayı, parlaklık ses şiddetini belirler.</p>
         </fieldset>
+
+        <div class="group">
+          <label class="check"><input type="checkbox" id="autoStyle" checked> Ayarları resimden seç</label>
+          <p class="hint" id="autoHint">Resmin parlaklığı, renk sıcaklığı ve hareketi gamı, tempoyu ve dalga biçimini belirler.</p>
+        </div>
 
         <div class="group group--grid">
           <label class="field">
@@ -185,6 +192,8 @@
             <span class="figure figure--ember" id="roPix">0<span class="figure__unit">×</span>0</span>
           </div>
         </div>
+
+        <section class="match" id="audMatch" aria-label="Bu sese benzeyen müzikler" hidden></section>
       </div>
 
       <aside class="controls" aria-label="Müzikten resme ayarları">
@@ -270,6 +279,22 @@
       </div>
 
       <div class="doc__col doc__col--wide">
+        <h3>Tür tahmini ve müzik önerisi</h3>
+        <p>Sesin en çok 30 saniyesi 53 sayılık bir parmak izine çevrilir. Katalogdaki gerçek şarkılar da iTunes önizlemelerinden aynı kodla ölçülmüştür; bu yüzden iki parmak izi doğrudan karşılaştırılabilir.</p>
+        <table class="map">
+          <thead><tr><th scope="col">Özellik grubu</th><th scope="col">Ne ölçülür</th><th scope="col">Ağırlık</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Tını (26 sayı)</th><td>13 MFCC katsayısının ortalaması ve sapması: 40 bantlık mel süzgeç, logaritma, kosinüs dönüşümü</td><td>%45</td></tr>
+            <tr><th scope="row">Parlaklık (6)</th><td>Spektral merkez ve sapması, enerjinin %85’inin altında kaldığı frekans, düzlük, bas ve tiz enerji oranı</td><td>%15</td></tr>
+            <tr><th scope="row">Ritim (6)</th><td>Tempo ve vuruş belirginliği (spektral akının özilintisi), saniyedeki vuruş, ani değişimler, ses şiddeti değişkenliği</td><td>%20</td></tr>
+            <tr><th scope="row">Armoni (15)</th><td>12 notanın kroma dağılımı (bulunan tona göre döndürülmüş), majör-minör farkı, nota çeşitliliği, akor değişimi</td><td>%20</td></tr>
+          </tbody>
+        </table>
+        <p>Benzerlik, iki parmak izi arasındaki kosinüs benzerliğidir. Tür, türlerin ortalamalarını ve ortak kovaryansını kullanan doğrusal ayrıştırma analiziyle (LDA) seçilir. Resimden çıkan sesler bu uygulamanın sentezleyicisinden geldiği için gerçek kayıtlarla aynı ölçeğe, 96 farklı resim sesinin ortalaması ve sapmasıyla taşınır; mikrofon için de ayrı bir ölçek vardır. Ses haritası, 53 boyutu temel bileşenler analiziyle (PCA) iki boyuta indirir.</p>
+        <p>Doğrulama: Sanatçıları eğitimde hiç görülmeyen şarkılarda doğru tür ilk sırada %45, ilk üçte %74 oranında çıkar (16 türde rastgele seçim: %6 ve %19). Mikrofon benzetiminde 47 kayıttan 32’sinde şarkının kendisi ilk sırada bulunur; tanımadığı sanatçılarda doğru tür 12’sinde ilk sırada, 24’ünde ilk üçtedir. Resimlerin doğru bir türü olmadığından oradaki tür bir yorumdur.</p>
+      </div>
+
+      <div class="doc__col doc__col--wide">
         <h3>Döngü: resim → müzik → resim</h3>
         <p>Tarama yönteminde üretilen ses, nota frekanslarında Goertzel algoritmasıyla geri ölçülür ve parlaklık ızgarası yeniden kurulur. Benzerlik, orijinal ve kurulan parlaklık ızgaraları arasındaki Pearson korelasyonudur. Renk-melodi yönteminde her sütundan tek bir nota kaldığı için yalnızca renk tonu geri kazanılabilir; benzerlik, tonların açısal yakınlığıdır. Aradaki fark, dönüşümde kaybolan bilgiyi gösterir.</p>
       </div>
@@ -278,6 +303,9 @@
 </main>
 
 <noscript><p class="container noscript">Bu uygulama sesi ve görüntüyü tarayıcıda işler; JavaScript’i açman gerekiyor.</p></noscript>
+<script src="analiz.js"></script>
+<script src="katalog.js"></script>
+<script src="oneri.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

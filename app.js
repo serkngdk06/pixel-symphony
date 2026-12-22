@@ -113,6 +113,7 @@ function showTab() {
     $('tab-' + t).setAttribute('aria-selected', String(t === h));
   }
   if (h !== 'resim') stopPlayback();
+  PikselOneri.stopPreview();
   requestAnimationFrame(() => { drawImage(); drawPipeline(); drawAudio(); });
 }
 window.addEventListener('hashchange', showTab);
@@ -186,6 +187,8 @@ const imgUi = {
   play: $('playBtn'), stop: $('stopBtn'), wav: $('wavBtn'), toImage: $('toImageBtn'),
   bpm: $('bpm'), cols: $('cols'), poly: $('poly'), scale: $('scaleSel'), wave: $('waveSel'),
 };
+const imgMatch = new PikselOneri.Panel($('imgMatch')), audMatch = new PikselOneri.Panel($('audMatch'));
+document.addEventListener('piksel:onizleme', () => stopPlayback());
 const imgMode = () => document.querySelector('input[name="imgMode"]:checked').value;
 
 /* Alan ortalamasıyla pikselleştirme: her hücre, kapsadığı tüm piksellerin ortalamasıdır */
@@ -355,6 +358,42 @@ function imgOptions() {
   };
 }
 
+/* Resmin havasından ses ayarı seçer: parlaklık ve sıcaklık gamı, kenar yoğunluğu tempoyu ve dalga biçimini belirler */
+function styleFromImage(grid, cols, rows) {
+  let v = 0, s = 0, warm = 0, wsum = 0, edge = 0, n = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const p = grid[r][c], w = p.s * p.v;
+    v += p.v; s += p.s; warm += Math.cos((p.h - 30) * Math.PI / 180) * w; wsum += w;   // 30° (turuncu) en sıcak ton
+    if (c + 1 < cols) { edge += Math.abs(p.v - grid[r][c + 1].v); n++; }
+    if (r + 1 < rows) { edge += Math.abs(p.v - grid[r + 1][c].v); n++; }
+  }
+  v /= rows * cols; s /= rows * cols; warm = wsum > 1e-3 ? warm / wsum : 0; edge /= Math.max(1, n);
+  const busy = clamp(edge / 0.16, 0, 1);
+  let scale;
+  if (v < 0.4) scale = warm > 0.3 && s > 0.35 ? 'hicaz' : 'minor';
+  else if (s < 0.15) scale = 'minor';
+  else scale = warm > 0 ? 'major' : 'pent';
+  const bpm = clamp(Math.round((70 + 75 * busy + 35 * s * v) / 5) * 5, 60, 180);
+  const wave = busy > 0.7 ? 'square' : busy > 0.45 ? 'sawtooth' : v > 0.6 && busy < 0.2 ? 'sine' : 'triangle';
+  const poly = clamp(Math.round(3 + 4 * v), 3, 7);
+  const words = [v < 0.4 ? 'koyu' : v > 0.62 ? 'aydınlık' : 'orta parlaklıkta', s < 0.15 ? 'soluk' : warm > 0.1 ? 'sıcak renkli' : warm < -0.1 ? 'soğuk renkli' : 'karışık renkli', busy > 0.6 ? 'hareketli' : busy < 0.3 ? 'sakin' : 'dengeli'];
+  return { scale, bpm, wave, poly, words };
+}
+function applyAutoStyle() {
+  if (!$('autoStyle').checked || !IM.grid) return;
+  const st = styleFromImage(IM.grid, IM.cols, IM.rows);
+  imgUi.scale.value = st.scale; imgUi.wave.value = st.wave;
+  imgUi.bpm.value = st.bpm; $('bpmOut').textContent = st.bpm;
+  imgUi.poly.value = st.poly; $('polyOut').textContent = st.poly;
+  $('autoHint').textContent = `Bu resim ${st.words.join(', ')}; gam, tempo ve dalga biçimi buna göre seçildi.`;
+}
+function manualStyle() {
+  if (!$('autoStyle').checked) return;
+  $('autoStyle').checked = false;
+  $('autoHint').textContent = AUTO_OFF;
+}
+const AUTO_OFF = 'Ayarları sen seçiyorsun. İşaretlersen resmin renklerine göre seçilir.';
+
 async function rebuildAudio() {
   if (!IM.grid) return;
   stopPlayback();
@@ -369,6 +408,7 @@ async function rebuildAudio() {
     [imgUi.play, imgUi.wav, imgUi.toImage].forEach((b) => (b.disabled = false));
     setStatus(imgUi.status, `${IM.cols} × ${IM.rows} piksel, ${res.buffer.duration.toFixed(1)} saniyelik ses hazır.`, 'ok');
     updateReadout(-1);
+    imgMatch.show(IM.buffer, { source: 'sentez', bpm: opt.bpm });
   } catch (err) {
     console.error(err);
     if (myToken === IM.token) setStatus(imgUi.status, 'Ses üretilemedi. Tarayıcın Web Audio API desteklemiyor olabilir.', 'error');
@@ -390,6 +430,7 @@ function repixelate() {
   Object.assign(IM, p, { colAvg: columnAverages(p.grid, p.cols, p.rows), playCol: -1 });
   drawImage();
   drawPipeline();
+  applyAutoStyle();
   rebuildAudio();
 }
 
@@ -475,6 +516,7 @@ function audioCtx() {
 function play(fromCol = 0) {
   if (!IM.buffer) return;
   stopPlayback();
+  PikselOneri.stopPreview();
   const ctx = audioCtx();
   const src = ctx.createBufferSource();
   src.buffer = IM.buffer;
@@ -594,9 +636,12 @@ document.querySelectorAll('input[name="imgMode"]').forEach((el) => el.addEventLi
   $('polyField').hidden = imgMode() !== 'scan';
   rebuildAudio();
 }));
-[imgUi.scale, imgUi.wave].forEach((el) => el.addEventListener('change', rebuildAudio));
-imgUi.bpm.addEventListener('input', () => { $('bpmOut').textContent = imgUi.bpm.value; rebuildSoon(); });
-imgUi.poly.addEventListener('input', () => { $('polyOut').textContent = imgUi.poly.value; rebuildSoon(); });
+[imgUi.scale, imgUi.wave].forEach((el) => el.addEventListener('change', () => { manualStyle(); rebuildAudio(); }));
+$('autoStyle').addEventListener('change', () => {
+  if ($('autoStyle').checked) { applyAutoStyle(); rebuildAudio(); } else $('autoHint').textContent = AUTO_OFF;
+});
+imgUi.bpm.addEventListener('input', () => { $('bpmOut').textContent = imgUi.bpm.value; manualStyle(); rebuildSoon(); });
+imgUi.poly.addEventListener('input', () => { $('polyOut').textContent = imgUi.poly.value; manualStyle(); rebuildSoon(); });
 const repixSoon = debounce(repixelate, 200);
 imgUi.cols.addEventListener('input', () => { $('colsOut').textContent = imgUi.cols.value; repixSoon(); });
 
@@ -898,7 +943,7 @@ async function analyzeCurrent() {
 const analyzeSoon = debounce(analyzeCurrent, 200);
 
 function loadAudioBuffer(buf, { meta = null, label } = {}) {
-  stopMic();
+  stopMic(true);
   AU.buffer = buf; AU.meta = meta; AU.recon = null; AU.live = false;
   const align = $('amAlign');
   align.disabled = !meta;
@@ -909,6 +954,7 @@ function loadAudioBuffer(buf, { meta = null, label } = {}) {
   $('roDur').innerHTML = `${buf.duration.toFixed(1)}<span class="figure__unit">sn</span>`;
   setStatus(audUi.status, label || 'Ses yüklendi.', 'ok');
   analyzeCurrent();
+  audMatch.show(buf, { source: meta ? 'sentez' : 'gercek', bpm: meta ? 30 / meta.step : 0 });
 }
 
 async function loadAudioFile(file) {
@@ -951,7 +997,7 @@ async function startMic() {
   }
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (err) {
     setStatus(audUi.status, 'Mikrofon izni verilmedi. Adres çubuğundaki izinden açıp yeniden dene.', 'error');
     return;
@@ -973,7 +1019,7 @@ async function startMic() {
   audUi.stage.classList.add('is-filled');
   audUi.mic.textContent = 'Mikrofonu durdur';
   audUi.mic.setAttribute('aria-pressed', 'true');
-  setStatus(audUi.status, 'Dinliyorum: konuş, ıslık çal ya da şarkı söyle.', 'ok');
+  setStatus(audUi.status, 'Dinliyorum: bir şarkı aç, ıslık çal ya da söyle. İlk tahmin 4 saniyede gelir.', 'ok');
   const timer = setInterval(() => {
     an.getFloatFrequencyData(db);
     an.getFloatTimeDomainData(td);
@@ -984,11 +1030,34 @@ async function startMic() {
     $('roDur').innerHTML = `${((performance.now() - t0) / 1000).toFixed(1)}<span class="figure__unit">sn</span>`;
     buildAudioGrid();
   }, 70);
-  mic = { stream, src, timer };
+  mic = { stream, src, timer, rec: recordForMatch(stream) };
 }
-function stopMic() {
+/* Mikrofon kaydını parça parça çözer; tür tahmini kayıt sürerken her 4 saniyede bir yenilenir */
+function recordForMatch(stream) {
+  audMatch.clear();
+  if (!window.MediaRecorder) return null;
+  const rec = new MediaRecorder(stream), parts = [];
+  let busy = false;
+  rec.ondataavailable = async (e) => {
+    if (e.data.size) parts.push(e.data);
+    const done = rec.state === 'inactive';
+    if (!parts.length || (busy && !done)) return;
+    if (!done && (!mic || mic.rec !== rec)) return;
+    busy = true;
+    try {
+      const buf = await audioCtx().decodeAudioData(await new Blob(parts, { type: rec.mimeType }).arrayBuffer());
+      if (rec.cancelled) return;
+      const res = await audMatch.show(buf, { source: 'mikrofon', live: !done });
+      if (done && !res && AU.live && !mic) setStatus(audUi.status, 'Kayıt durdu ama öneri için ses çok kısa ya da çok sessiz. 5-10 saniye dinletmeyi dene.', 'error');
+    } catch (err) { if (done) console.error(err); } finally { busy = false; }
+  };
+  rec.start(4000);
+  return rec;
+}
+function stopMic(discard = false) {
   if (!mic) return;
   clearInterval(mic.timer);
+  if (mic.rec && mic.rec.state !== 'inactive') { mic.rec.cancelled = discard; mic.rec.stop(); }
   mic.stream.getTracks().forEach((t) => t.stop());
   mic.src.disconnect();
   mic = null;
@@ -1019,11 +1088,11 @@ $('audSample').addEventListener('click', async () => {
 audUi.mic.addEventListener('click', () => (mic ? stopMic() : startMic()));
 audUi.cols.addEventListener('input', () => {
   $('aColsOut').textContent = audUi.cols.value;
-  if (AU.live && mic) { stopMic(); startMic(); } else analyzeSoon();
+  if (AU.live && mic) { stopMic(true); startMic(); } else analyzeSoon();
 });
 audUi.rows.addEventListener('input', () => {
   $('aRowsOut').textContent = audUi.rows.value;
-  if (AU.live && mic) { stopMic(); startMic(); } else analyzeSoon();
+  if (AU.live && mic) { stopMic(true); startMic(); } else analyzeSoon();
 });
 audUi.png.addEventListener('click', () => {
   if (!AU.grid) return;
